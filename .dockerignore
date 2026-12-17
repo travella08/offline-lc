@@ -1,0 +1,9 @@
+leetcode/
+data/
+user/
+my-solutions/
+docs/
+.git/
+__pycache__/
+*.pyc
+.DS_Store

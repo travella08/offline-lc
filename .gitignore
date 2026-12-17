@@ -1,0 +1,17 @@
+# Your code and progress (remove this line to publish your solutions)
+my-solutions/
+user/
+
+# Generated / downloaded at build time
+leetcode/
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice</title>
+<script>
+  // apply theme before paint
+  (function(){try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=JSON.parse(t)}catch(e){}})();
+</script>
+<style>
+/* ---------- tokens ---------- */
+:root{
+  --page:#ECEFF2;      /* app background, cool grey */
+  --sheet:#FFFFFF;     /* reading + editing surfaces */
+  --well:#F5F7F9;      /* inputs, code blocks */
+  --rule:#D6DCE2;
+  --ink:#1C2733;       /* text */
+  --ink2:#566475;      /* secondary text */
+  --ink3:#8A96A3;      /* tertiary, line numbers */
+  --blue:#2550B8;      /* the one accent: actions + selection */
+  --blue-wash:#E6ECF9;
+  --pass:#1E7148; --fail:#B4261A; --warn:#9A5A00;
+  --pass-wash:#E5F2EA; --fail-wash:#FBE9E7; --warn-wash:#FBF0DC;
+  /* difficulty */
+  --easy:#1E8A6E; --med:#B87A00; --hard:#C2331F;
+  /* syntax */
+  --k:#7A2EA8; --s:#2E7D32; --n:#B35400; --c:#8A96A3; --f:#1F57C3; --b:#0E7C86;
+  --serif:Charter,"Bitstream Charter","Iowan Old Style","Source Serif 4","Source Serif Pro",Cambria,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --page:#13171C; --sheet:#1A1F26; --well:#222831; --rule:#2E3640;
+  --ink:#E2E7ED; --ink2:#A1ACB8; --ink3:#66717D;
+  --blue:#86A8FF; --blue-wash:#24304A;
+  --pass:#6CCB97; --fail:#FF8A7D; --warn:#E8B45A;
+  --pass-wash:#1D2E25; --fail-wash:#36201E; --warn-wash:#33291A;
+  --easy:#4FD1A8; --med:#F2BE4A; --hard:#FF7A6B;
+  --k:#C79BEA; --s:#9CD39F; --n:#F2A766; --c:#6E7A87; --f:#8EB2FF; --b:#6FD0D8;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --page:#13171C; --sheet:#1A1F26; --well:#222831; --rule:#2E3640;
+    --ink:#E2E7ED; --ink2:#A1ACB8; --ink3:#66717D;
+    --blue:#86A8FF; --blue-wash:#24304A;
+    --pass:#6CCB97; --fail:#FF8A7D; --warn:#E8B45A;
+    --pass-wash:#1D2E25; --fail-wash:#36201E; --warn-wash:#33291A;
+  --easy:#4FD1A8; --med:#F2BE4A; --hard:#FF7A6B;
+    --k:#C79BEA; --s:#9CD39F; --n:#F2A766; --c:#6E7A87; --f:#8EB2FF; --b:#6FD0D8;
+    color-scheme:dark;
+  }
+}
+
+/* ---------- base ---------- */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--page);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+::selection{background:var(--blue-wash)}
+
+#app{display:grid;grid-template-columns:300px 1fr;height:100vh;gap:1px;background:var(--rule)}
+#app.hide-list{grid-template-columns:0 1fr}
+#app.hide-list #side{display:none}
+
+/* ---------- sidebar ---------- */
+#side{background:var(--page);display:flex;flex-direction:column;min-height:0}
+.side-head{padding:14px 14px 10px;display:flex;align-items:center;justify-content:space-between}
+.side-head h2{margin:0;font:600 15px/1 var(--sans);letter-spacing:-.01em}
+.progress{color:var(--ink2);font-size:12.5px;padding:0 14px 12px;font-variant-numeric:tabular-nums}
+.progress b{color:var(--ink);font-weight:600}
+.filters{padding:0 14px 12px;display:grid;gap:8px}
+.field{width:100%;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:7px 9px;min-width:0}
+.field::placeholder{color:var(--ink3)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--sheet)}
+.seg button{border:0;background:none;padding:5px 0;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--blue-wash);color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.checks{display:flex;gap:14px;font-size:12.5px;color:var(--ink2)}
+.checks label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.checks input{accent-color:var(--blue);margin:0}
+.linkbtn{background:none;border:0;padding:0;color:var(--blue);cursor:pointer;font-size:12.5px;text-align:left}
+.linkbtn:hover{text-decoration:underline}
+
+#list{overflow:auto;flex:1;border-top:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:12px 38px 1fr 22px;gap:8px;align-items:center;padding:6px 14px;cursor:pointer;color:var(--ink)}
+.row:hover{background:var(--well)}
+.row.sel{background:var(--blue-wash)}
+.row .n{color:var(--ink3);font-variant-numeric:tabular-nums;text-align:right;font-size:12.5px}
+.row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t.off{color:var(--ink3)}
+.st{width:8px;height:8px;border-radius:50%}
+.st.solved{background:var(--pass)}
+.st.attempted{border:1.5px solid var(--warn)}
+.empty-list{padding:20px 14px;color:var(--ink2)}
+
+/* difficulty: three bars, filled by level */
+.diff{display:inline-flex;gap:2px;align-items:flex-end;height:10px}
+.diff i{width:3px;background:var(--rule);border-radius:1px}
+.diff i:nth-child(1){height:5px}.diff i:nth-child(2){height:7.5px}.diff i:nth-child(3){height:10px}
+.diff.l1 i:nth-child(-n+1){background:var(--easy)}
+.diff.l2 i:nth-child(-n+2){background:var(--med)}
+.diff.l3 i{background:var(--hard)}
+.d-Easy{color:var(--easy)} .d-Medium{color:var(--med)} .d-Hard{color:var(--hard)}
+.seg button[data-v="Easy"][aria-pressed="true"]{color:var(--easy)}
+.seg button[data-v="Medium"][aria-pressed="true"]{color:var(--med)}
+.seg button[data-v="Hard"][aria-pressed="true"]{color:var(--hard)}
+
+/* ---------- main ---------- */
+#main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--rule);min-height:0;min-width:0}
+#main.empty{display:flex;align-items:center;justify-content:center;background:var(--sheet);color:var(--ink2)}
+.empty-state{max-width:320px;text-align:center}
+.empty-state p{margin:0 0 12px;font-family:var(--serif);font-size:17px;color:var(--ink)}
+.pane{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--sheet)}
+
+/* statement: set like a textbook page; the hanging number is the one bold move */
+#stmt{overflow:auto;padding:30px 36px 60px 84px;position:relative}
+.pnum{position:absolute;left:0;width:68px;text-align:right;top:28px;font:300 30px/1 var(--serif);color:var(--ink3);font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.02em}
+#stmt h1{font:600 27px/1.15 var(--serif);margin:0 0 10px;letter-spacing:-.01em;max-width:30ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;color:var(--ink2);font-size:13px;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.facts .lvl{display:inline-flex;gap:7px;align-items:center;color:var(--ink)}
+.facts .ok{color:var(--pass)} .facts .warn{color:var(--warn)} .facts .bad{color:var(--fail)}
+.facts .tags{flex-basis:100%;color:var(--ink3)}
+#desc{font:16.5px/1.62 var(--serif);max-width:68ch}
+#desc p{margin:0 0 .85em}
+#desc strong{font-weight:600}
+#desc code{font:13.5px/1.4 var(--mono);background:var(--well);padding:.1em .35em;border-radius:4px}
+#desc pre{font:13.5px/1.6 var(--mono);background:var(--well);border-left:3px solid var(--rule);padding:10px 14px;margin:0 0 1.1em;white-space:pre-wrap;border-radius:0 6px 6px 0}
+#desc pre code{background:none;padding:0}
+#desc pre strong{font-weight:600;color:var(--ink2)}
+#desc .example-block{font-size:15px}
+#desc .example-io{font:13.5px var(--mono)!important;background:var(--well);padding:.15em .4em;border-radius:4px}
+#desc img{max-width:100%;height:auto!important;border-radius:6px;border:1px solid var(--rule);background:#fff;margin:4px 0 12px}
+#desc img.broken{display:none}
+#desc ul{padding-left:1.3em}
+#desc li{margin:.2em 0}
+#desc table{border-collapse:collapse;font:13px var(--mono)}
+#desc td,#desc th{border:1px solid var(--rule);padding:4px 8px}
+#desc sup{font-size:.7em}
+
+/* toolbar */
+.bar{display:flex;gap:4px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--rule)}
+.bar .grow{flex:1}
+.btn{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:5px 12px;cursor:pointer;color:var(--ink)}
+.btn:hover{background:var(--well)}
+.btn.quiet{border-color:transparent;color:var(--ink2)}
+.btn.quiet:hover{color:var(--ink);background:var(--well)}
+.btn.run{background:var(--blue);border-color:var(--blue);color:var(--sheet);font-weight:600;padding:5px 16px}
+.btn.run:hover{filter:brightness(1.08)}
+.btn.run:disabled{opacity:.65;cursor:progress}
+.icon{width:30px;padding:5px 0;text-align:center}
+.lang{font-size:12.5px;color:var(--ink3);padding:0 6px}
+
+/* editor: highlighted <pre> under a transparent textarea */
+#edwrap{flex:1;display:flex;min-height:0;background:var(--sheet)}
+#gutter{flex:none;width:46px;padding:12px 10px 12px 0;text-align:right;color:var(--ink3);font:13px/21px var(--mono);overflow:hidden;user-select:none;white-space:pre;border-right:1px solid var(--rule);background:var(--page)}
+.code{position:relative;flex:1;min-width:0;overflow:hidden}
+#hl,#ed{position:absolute;inset:0;margin:0;border:0;padding:12px 16px;font:13px/21px var(--mono);white-space:pre;tab-size:4;letter-spacing:0;word-spacing:0}
+#hl{overflow:hidden;pointer-events:none;color:var(--ink)}
+#ed{resize:none;outline:none;background:transparent;color:transparent;caret-color:var(--ink);overflow:auto;-webkit-text-fill-color:transparent}
+#ed::selection{background:var(--blue-wash);-webkit-text-fill-color:transparent}
+.tk-k{color:var(--k)}.tk-s{color:var(--s)}.tk-n{color:var(--n)}.tk-c{color:var(--c);font-style:italic}.tk-f{color:var(--f)}.tk-b{color:var(--b)}.tk-d{color:var(--n)}
+
+/* results */
+#results{height:40%;min-height:140px;border-top:1px solid var(--rule);display:flex;flex-direction:column}
+.tabs{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid var(--rule);align-items:center}
+.tab{background:none;border:0;padding:9px 0 8px;cursor:pointer;color:var(--ink2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--ink)}
+.tabs .keys{margin-left:auto;color:var(--ink3);font-size:12px}
+kbd{font:11.5px var(--sans);border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--ink2);background:var(--sheet)}
+.panel{overflow:auto;padding:14px 16px;flex:1}
+.hint{color:var(--ink2);font-size:13px}
+.verdict{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}
+.verdict h3{margin:0;font:600 19px/1.2 var(--sans);letter-spacing:-.01em}
+.verdict span{color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
+.v-ok h3{color:var(--pass)}.v-warn h3{color:var(--warn)}.v-bad h3{color:var(--fail)}
+.msg{font:12.5px/1.5 var(--mono);background:var(--fail-wash);color:var(--ink);padding:10px 12px;border-radius:6px;white-space:pre-wrap;margin:0 0 12px}
+.parse-err{color:var(--warn);font-size:13px;margin:0 0 8px}
+
+.case{border-top:1px solid var(--rule)}
+.case:last-child{border-bottom:1px solid var(--rule)}
+.case summary{list-style:none;display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:center;padding:8px 2px;cursor:pointer}
+.case summary::-webkit-details-marker{display:none}
+.case summary .what{font-weight:500}
+.case summary .what em{font-style:normal;color:var(--ink2);font-weight:400;margin-left:8px}
+.case summary .ms{color:var(--ink3);font-size:12px;font-variant-numeric:tabular-nums}
+.mark{width:8px;height:8px;border-radius:2px}
+.mark.pass{background:var(--pass)}.mark.fail{background:var(--fail)}.mark.error{background:var(--fail);border-radius:50%}
+.mark.pass_unordered{background:var(--warn)}.mark.skipped,.mark.unknown{background:var(--ink3)}
+.io{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 12px;padding:2px 2px 12px 22px;font-size:13px}
+.io dt{color:var(--ink2);padding-top:5px}
+.io dd{margin:0}
+.io pre{margin:0;font:12.5px/1.5 var(--mono);background:var(--well);padding:5px 8px;border-radius:5px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+.io dd.bad pre{background:var(--fail-wash)}
+.io .note{grid-column:2;color:var(--warn);font-size:12.5px}
+
+.custom-intro{margin:0 0 12px;color:var(--ink2);font-size:13px;max-width:60ch}
+.ci{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px}
+.ci textarea{min-height:52px;background:var(--well);border:1px solid var(--rule);border-radius:6px;font:12.5px/1.5 var(--mono);padding:6px 8px;resize:vertical}
+.ci .btn{align-self:start}
+
+/* solution dialog */
+dialog{border:1px solid var(--rule);border-radius:10px;padding:0;background:var(--sheet);color:var(--ink);width:min(820px,92vw);max-height:86vh}
+dialog::backdrop{background:rgba(10,16,24,.45)}
+dialog .bar{position:sticky;top:0;background:var(--sheet)}
+dialog h4{margin:0 6px;font:600 14px var(--sans)}
+dialog pre{margin:0;padding:14px 18px;overflow:auto;font:13px/1.6 var(--mono)}
+
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--sheet);padding:6px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .15s;pointer-events:none}
+
+@media (max-width:1100px){
+  #app{grid-template-columns:260px 1fr}
+  #main{grid-template-columns:1fr;grid-template-rows:45% 55%}
+  #stmt{padding:22px 22px 40px 70px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side" aria-label="Problems">
+    <div class="side-head">
+      <h2>Problems</h2>
+      <button class="btn quiet" id="theme">Dark</button>
+    </div>
+    <div class="progress" id="stats"></div>
+    <div class="filters">
+      <input class="field" id="q" placeholder="Search by number, title or topic" autocomplete="off" aria-label="Search">
+      <div class="seg" role="group" aria-label="Difficulty" id="fd">
+        <button data-v="" aria-pressed="true">All</button><button data-v="Easy" aria-pressed="false">Easy</button><button data-v="Medium" aria-pressed="false">Medium</button><button data-v="Hard" aria-pressed="false">Hard</button>
+      </div>
+      <div class="two">
+        <select class="field" id="fs" aria-label="Status"><option value="">Any status</option><option value="todo">Not started</option><option value="attempted">Attempted</option><option value="solved">Solved</option></select>
+        <select class="field" id="ft" aria-label="Topic"><option value="">Any topic</option></select>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="fg" checked> Gradable only</label>
+        <label><input type="checkbox" id="fp"> Hide premium</label>
+      </div>
+      <button class="linkbtn" id="rand">Open a random unsolved problem</button>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <main id="main" class="empty">
+    <div class="empty-state"><p>Choose a problem from the list.</p><button class="btn" id="rand2">Open a random one</button></div>
+  </main>
+</div>
+<dialog id="sol">
+  <div class="bar"><h4>Reference solution</h4><span class="grow"></span><button class="btn" id="solclose">Close</button></div>
+  <pre id="solcode"></pre>
+</dialog>
+<div id="toast" role="status"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let ALL = [], PROG = {}, VIEW = [], CUR = null, DIRTY = false, DIFF = "";
+const LS = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LVL = {Easy:1, Medium:2, Hard:3};
+const diffGlyph = d => `<span class="diff l${LVL[d]||0}" title="${esc(d)}" aria-label="${esc(d)}"><i></i><i></i><i></i></span>`;
+
+function toast(t){const e=$("#toast");e.textContent=t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,1300)}
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {});
+  return r.json();
+}
+
+/* ---------- theme ---------- */
+const isDark = () => getComputedStyle(document.documentElement).colorScheme === "dark";
+const themeLabel = () => $("#theme").textContent = isDark() ? "Light" : "Dark";
+$("#theme").onclick = () => {
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = next; LS.set("theme", next); themeLabel();
+};
+themeLabel();
+
+/* ---------- list ---------- */
+async function boot(){
+  const d = await api("/api/problems");
+  ALL = d.problems.sort((a,b)=>a.num-b.num); PROG = d.progress || {};
+  const tags = [...new Set(ALL.flatMap(p=>p.tags))].sort();
+  $("#ft").innerHTML += tags.map(t=>`<option>${esc(t)}</option>`).join("");
+  const f = LS.get("filters", {});
+  for (const k of ["q","fs","ft"]) if (f[k]!=null) $("#"+k).value = f[k];
+  if (f.fg!=null) $("#fg").checked = f.fg; if (f.fp!=null) $("#fp").checked = f.fp;
+  setDiff(f.fd || "");
+  for (const k of ["q","fs","ft","fg","fp"]) $("#"+k).addEventListener("input", renderList);
+  $("#fd").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { setDiff(b.dataset.v); renderList(); } });
+  renderList(); route();
+}
+function setDiff(v){ DIFF = v; document.querySelectorAll("#fd button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); }
+function status(id){return PROG[id]?.status || "todo"}
+function renderList(){
+  const q = $("#q").value.trim().toLowerCase(), fs=$("#fs").value, ft=$("#ft").value, fg=$("#fg").checked, fp=$("#fp").checked;
+  LS.set("filters",{q:$("#q").value,fd:DIFF,fs,ft,fg,fp});
+  VIEW = ALL.filter(p => (!DIFF||p.difficulty===DIFF) && (!ft||p.tags.includes(ft)) && (!fg||p.status!=="unsupported")
+    && (!fp||!p.paid) && (!fs||status(p.id)===fs)
+    && (!q || String(p.num)===q || p.title.toLowerCase().includes(q) || p.tags.some(t=>t.toLowerCase().includes(q))));
+  const solved = ALL.filter(p=>status(p.id)==="solved");
+  const by = d => solved.filter(p=>p.difficulty===d).length;
+  $("#stats").innerHTML = `<b>${solved.length}</b> solved: <span class="d-Easy">${by("Easy")} easy</span>, <span class="d-Medium">${by("Medium")} medium</span>, <span class="d-Hard">${by("Hard")} hard</span><br>${VIEW.length.toLocaleString()} in this list`;
+  $("#list").innerHTML = VIEW.length ? VIEW.map(p => `<div class="row ${CUR&&CUR.id===p.id?"sel":""}" data-id="${p.id}" role="link" tabindex="-1">
+      <span class="st ${status(p.id)}" title="${status(p.id)==="todo"?"":status(p.id)}"></span>
+      <span class="n">${p.num}</span>
+      <span class="t ${p.status==="unsupported"?"off":""}" title="${esc(p.title)}">${esc(p.title.replace(" 🔒",""))}</span>
+      ${diffGlyph(p.difficulty)}</div>`).join("")
+    : `<div class="empty-list">No problems match these filters.</div>`;
+}
+$("#list").addEventListener("click", e => { const r=e.target.closest(".row"); if (r) go(r.dataset.id) });
+function randomPick(){ const pool = VIEW.filter(p=>status(p.id)!=="solved"); const src = pool.length?pool:VIEW; if (src.length) go(src[Math.floor(Math.random()*src.length)].id) }
+$("#rand").onclick = randomPick; $("#rand2").onclick = randomPick;
+
+async function go(id){
+  if (DIRTY && CUR) await save(true);
+  location.hash = "#/p/" + id;
+}
+window.addEventListener("hashchange", route);
+async function route(){
+  const m = location.hash.match(/^#\/p\/(\d+)/);
+  if (!m) return;
+  const p = await api("/api/problem/" + m[1]);
+  if (p.error) return;
+  CUR = p; DIRTY = false;
+  renderProblem(); renderList();
+  const sel = document.querySelector(".row.sel"); if (sel) sel.scrollIntoView({block:"nearest"});
+}
+
+/* ---------- problem ---------- */
+function renderProblem(){
+  const p = CUR, st = status(p.id);
+  const grader = {verified:["ok","Grader checked against the examples"],reference:["warn","Graded against the reference solution"],unsupported:["bad","Not gradable here"]}[p.status];
+  const main = $("#main"); main.className = "";
+  const nEx = p.examples.filter(e=>e.kind!=="bad").length;
+  main.innerHTML = `
+  <article class="pane" id="stmt">
+    <div class="pnum" aria-hidden="true">${p.num}</div>
+    <h1>${esc(p.title.replace(" 🔒",""))}</h1>
+    <div class="facts">
+      <span class="lvl">${diffGlyph(p.difficulty)} <span class="d-${esc(p.difficulty)}">${p.difficulty}</span></span>
+      <span class="${grader[0]}" title="${esc(p.status_note||"")}">${grader[1]}</span>
+      ${st!=="todo"?`<span>${st==="solved"?"You solved this":"In progress"}</span>`:""}
+      ${p.paid?`<span>Premium</span>`:""}
+      ${p.tags.length?`<span class="tags">${p.tags.map(esc).join(", ")}</span>`:""}
+    </div>
+    <div id="desc">${p.description}</div>
+  </article>
+  <section class="pane" aria-label="Code">
+    <div class="bar">
+      <button class="btn quiet icon" id="tl" title="Show or hide the problem list" aria-label="Toggle problem list">☰</button>
+      <span class="lang">Python 3</span><span class="grow"></span>
+      <button class="btn quiet" id="bsol">Show solution</button>
+      <button class="btn quiet" id="breset">Reset to starter</button>
+      <button class="btn" id="bsave">Save</button>
+      <button class="btn run" id="brun">Run</button>
+    </div>
+    <div id="edwrap"><div id="gutter" aria-hidden="true"></div>
+      <div class="code"><pre id="hl" aria-hidden="true"></pre><textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your solution"></textarea></div></div>
+    <div id="results">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-t="res">Result</button>
+        <button class="tab" role="tab" aria-selected="false" data-t="custom">Your tests</button>
+        <span class="keys"><kbd>Ctrl</kbd> <kbd>Enter</kbd> run</span>
+      </div>
+      <div class="panel" id="resbody"><p class="hint">${p.status==="unsupported"
+          ? "This problem can't be graded offline. Write your solution, then compare it with the reference."
+          : `Run checks your code against ${nEx} example${nEx===1?"":"s"} and any tests you add.`}</p></div>
+      <div class="panel" id="customs" hidden></div>
+    </div>
+  </section>`;
+  $("#desc").querySelectorAll("img").forEach(i => i.onerror = () => i.classList.add("broken"));
+  const ed = $("#ed");
+  ed.value = p.code ?? p.starter;
+  setupEditor(ed);
+  $("#brun").onclick = run; $("#bsave").onclick = () => save();
+  $("#breset").onclick = () => { if (confirm("Replace your code with the starter code?")) { ed.value = p.starter; DIRTY = true; refresh(); } };
+  $("#bsol").onclick = showSolution;
+  $("#tl").onclick = () => $("#app").classList.toggle("hide-list");
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => selectTab(t.dataset.t));
+  renderCustoms();
+}
+function selectTab(name){
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected", x.dataset.t===name));
+  $("#resbody").hidden = name!=="res"; $("#customs").hidden = name!=="custom";
+}
+
+/* ---------- your tests ---------- */
+function customs(){return LS.get("custom:"+CUR.id, [])}
+function renderCustoms(){
+  const c = customs(), ex = CUR.examples.find(e=>e.kind!=="bad");
+  const ph = ex ? ex.input_text : (CUR.kind==="design" ? '["MyClass","method"]\n[[],[1]]' : "nums = [1,2,3], k = 2");
+  $("#customs").innerHTML = `<p class="custom-intro">Write inputs in the same format as the examples. The reference solution provides the expected output, so these are checked like the examples.</p>
+    ${c.map((t,i)=>`<div class="ci"><textarea data-i="${i}" aria-label="Test ${i+1} input">${esc(t)}</textarea><button class="btn quiet" data-del="${i}" aria-label="Remove test ${i+1}">Remove</button></div>`).join("")}
+    <button class="btn" id="addc">Add a test</button> ${ex?`<button class="btn quiet" id="addex">Add a copy of example 1</button>`:""}`;
+  $("#customs").querySelectorAll("textarea").forEach(t => { t.placeholder = ph; t.oninput = () => { const a = customs(); a[+t.dataset.i] = t.value; LS.set("custom:"+CUR.id, a) } });
+  $("#customs").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const a = customs(); a.splice(+b.dataset.del,1); LS.set("custom:"+CUR.id,a); renderCustoms() });
+  $("#addc").onclick = () => { LS.set("custom:"+CUR.id, [...customs(), ""]); renderCustoms(); const all = $("#customs").querySelectorAll("textarea"); all[all.length-1]?.focus(); };
+  if ($("#addex")) $("#addex").onclick = () => { LS.set("custom:"+CUR.id, [...customs(), ex.input_text]); renderCustoms(); };
+}
+
+/* ---------- editor ---------- */
+const KW = new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case".split(" "));
+const BI = new Set("self cls len range enumerate zip map filter sorted reversed sum min max abs any all list dict set tuple str int float bool print isinstance ord chr divmod pow iter next heapq deque defaultdict Counter OrderedDict bisect_left bisect_right heappush heappop heapify cache lru_cache inf ListNode TreeNode Optional List".split(" "));
+const TOK = /(#[^\n]*)|([rRbBuUfF]{0,2}(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|(@[A-Za-z_][\w.]*)|(\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?j?\b)|([A-Za-z_]\w*)/g;
+function highlight(src){
+  let out = "", last = 0, m, prevDef = false;
+  TOK.lastIndex = 0;
+  while ((m = TOK.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    const [t, com, str, dec, num, id] = m;
+    if (com) out += `<span class="tk-c">${esc(t)}</span>`;
+    else if (str) out += `<span class="tk-s">${esc(t)}</span>`;
+    else if (dec) out += `<span class="tk-d">${esc(t)}</span>`;
+    else if (num) out += `<span class="tk-n">${esc(t)}</span>`;
+    else if (prevDef) out += `<span class="tk-f">${esc(t)}</span>`;
+    else if (KW.has(id)) out += `<span class="tk-k">${t}</span>`;
+    else if (BI.has(id)) out += `<span class="tk-b">${t}</span>`;
+    else out += esc(t);
+    prevDef = id === "def" || id === "class";
+    last = TOK.lastIndex;
+  }
+  return out + esc(src.slice(last)) + "\n";
+}
+function refresh(){
+  const ed = $("#ed"), n = ed.value.split("\n").length;
+  let s = ""; for (let i=1;i<=n;i++) s += i + "\n";
+  $("#gutter").textContent = s;
+  $("#hl").innerHTML = highlight(ed.value);
+  sync();
+}
+function sync(){ const ed=$("#ed"); $("#hl").scrollTop = ed.scrollTop; $("#hl").scrollLeft = ed.scrollLeft; $("#gutter").scrollTop = ed.scrollTop; }
+function setupEditor(ed){
+  refresh();
+  ed.addEventListener("scroll", sync);
+  ed.addEventListener("input", () => { DIRTY = true; refresh(); });
+  ed.addEventListener("keydown", e => {
+    const v = ed.value, s = ed.selectionStart, en = ed.selectionEnd;
+    const mod = e.ctrlKey || e.metaKey;
+    const put = (text, a, b, mode) => { ed.setRangeText(text, a, b, mode); ed.dispatchEvent(new Event("input")); };
+    if (mod && e.key === "Enter") { e.preventDefault(); run(); return; }
+    if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); return; }
+    if (mod && e.key === "/") {
+      e.preventDefault();
+      const ls = v.lastIndexOf("\n", s-1)+1, le = v.indexOf("\n", en===s?en:en-1), end = le<0?v.length:le;
+      const lines = v.slice(ls,end).split("\n"), all = lines.every(l=>/^\s*#/.test(l)||!l.trim());
+      put(lines.map(l => all ? l.replace(/^(\s*)# ?/,"$1") : (l.trim()? l.replace(/^(\s*)/,"$1# ") : l)).join("\n"), ls, end, "select"); return;
+    }
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const ls = v.lastIndexOf("\n", s-1)+1;
+      if (s === en && !e.shiftKey) put("    ", s, en, "end");
+      else {
+        const le = v.indexOf("\n", en-1<s?s:en-1), end = le<0?v.length:le;
+        put(v.slice(ls,end).split("\n").map(l => e.shiftKey ? l.replace(/^ {1,4}/,"") : "    "+l).join("\n"), ls, end, s===en ? "end" : "select");
+      }
+      return;
+    }
+    if (e.key === "Enter" && !mod) {
+      e.preventDefault();
+      const ls = v.lastIndexOf("\n", s-1)+1, line = v.slice(ls, s);
+      let ind = line.match(/^\s*/)[0];
+      if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+      put("\n"+ind, s, en, "end"); return;
+    }
+    if (e.key === "Backspace" && s === en && s > 0) {
+      const ls = v.lastIndexOf("\n", s-1)+1, before = v.slice(ls, s);
+      if (before.length && /^ +$/.test(before) && before.length % 4 === 0) { e.preventDefault(); put("", s-4, s, "end"); }
+    }
+    const pairs = {"(":")","[":"]","{":"}"};
+    if (pairs[e.key] && s !== en) { e.preventDefault(); put(e.key+v.slice(s,en)+pairs[e.key], s, en, "end"); }
+  });
+}
+
+async function save(quiet){
+  if (!CUR) return;
+  const r = await api("/api/save", {id: CUR.id, code: $("#ed").value});
+  DIRTY = false; if (r.progress) PROG[CUR.id] = r.progress;
+  if (!quiet) { toast("Saved"); renderList(); }
+}
+
+/* ---------- running ---------- */
+async function run(){
+  if (!CUR) return;
+  const b = $("#brun"); b.disabled = true; b.textContent = "Running";
+  selectTab("res");
+  try {
+    const r = await api("/api/run", {id: CUR.id, code: $("#ed").value, custom: customs()});
+    DIRTY = false;
+    if (r.progress) PROG[CUR.id] = r.progress;
+    renderResult(r); renderList();
+  } catch (e) {
+    $("#resbody").innerHTML = `<div class="verdict v-bad"><h3>Can't reach the local server</h3></div><p class="hint">Start it again with <code>docker compose up -d</code> or <code>python3 server.py</code>, then run again.</p>`;
+  }
+  b.disabled = false; b.textContent = "Run";
+}
+const fmt = v => v === undefined ? "" : JSON.stringify(v);
+const WORD = {pass:"passed",pass_unordered:"passed, different order",fail:"wrong answer",error:"error",skipped:"skipped",unknown:"no expected output"};
+function renderResult(r){
+  const cls = r.verdict.startsWith("Accepted") ? "v-ok" : (r.verdict==="Checked"?"v-warn":"v-bad");
+  const tests = r.tests || [];
+  const passed = tests.filter(t=>t.verdict==="pass"||t.verdict==="pass_unordered").length;
+  let h = `<div class="verdict ${cls}"><h3>${esc(r.verdict)}</h3>${tests.length?`<span>${passed} of ${tests.length} passed${r.total_ms?`, ${r.total_ms} ms`:""}</span>`:""}</div>`;
+  if (r.message) h += `<pre class="msg">${esc(r.message)}</pre>`;
+  for (const pe of r.parse_errors||[]) h += `<p class="parse-err">${esc(pe)}</p>`;
+  let ci = 0, xi = 0;
+  for (const t of tests) {
+    const label = t.source === "custom" ? `Your test ${++ci}` : `Example ${++xi}`;
+    const wrong = t.verdict === "fail";
+    h += `<details class="case" ${t.verdict!=="pass"?"open":""}><summary><span class="mark ${t.verdict}"></span>
+        <span class="what">${label}<em>${WORD[t.verdict]||""}</em></span><span class="ms">${t.ms!=null?t.ms+" ms":""}</span></summary>
+      <dl class="io">
+        ${t.input?`<dt>Input</dt><dd><pre>${esc(t.input)}</pre></dd>`:""}
+        ${t.error?`<dt>Error</dt><dd class="bad"><pre>${esc(t.error)}</pre></dd>`:`<dt>Output</dt><dd class="${wrong?"bad":""}"><pre>${esc(fmt(t.output))}</pre></dd>`}
+        ${t.verdict!=="skipped"?`<dt>Expected</dt><dd><pre>${esc(fmt(t.expected))}</pre></dd>`:""}
+        ${t.stdout?`<dt>Printed</dt><dd><pre>${esc(t.stdout)}</pre></dd>`:""}
+        ${t.note?`<dd class="note">${esc(t.note)}</dd>`:""}
+        ${t.ref_error?`<dd class="note">The reference solution failed on this input too, so check the input format.</dd>`:""}
+      </dl></details>`;
+  }
+  $("#resbody").innerHTML = h;
+}
+
+async function showSolution(){
+  if (!confirm("Show the reference solution?")) return;
+  const r = await api(`/api/problem/${CUR.id}/solution`);
+  $("#solcode").innerHTML = highlight(r.code); $("#sol").showModal();
+}
+$("#solclose").onclick = () => $("#sol").close();
+$("#sol").addEventListener("click", e => { if (e.target.id==="sol") e.target.close() });
+document.addEventListener("keydown", e => {
+  const tag = document.activeElement.tagName;
+  if (e.key==="/" && tag!=="TEXTAREA" && tag!=="INPUT") { e.preventDefault(); $("#q").focus(); }
+});
+window.addEventListener("beforeunload", () => { if (DIRTY && CUR) fetch("/api/save",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({id:CUR.id,code:$("#ed").value})}) });
+boot();
+</script>
+</body>
+</html>

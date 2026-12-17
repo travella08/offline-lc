@@ -1,0 +1,10 @@
+services:
+  leetcode:
+    build: .
+    image: offline-leetcode
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./my-solutions:/app/user   # your code + progress, saved on your laptop
+      - ./static:/app/static       # edit the UI and just refresh the page
+    restart: unless-stopped
