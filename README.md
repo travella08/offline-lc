@@ -1,108 +1,89 @@
-# Offline LeetCode
+# offline-lc
 
-Practice LeetCode problems with no internet: on a plane, a train, or anywhere the Wi-Fi is bad.
+A small online judge and web IDE that runs on your laptop, so you can practice coding problems without internet.
 
-It's a small local website built on the [doocs/leetcode](https://github.com/doocs/leetcode) problem collection. It has about 3,600 problem statements, a Python editor with syntax highlighting, and a grader that checks your solution the way LeetCode's Run button does.
+It uses the problems from [doocs/leetcode](https://github.com/doocs/leetcode), which has about 3,600 problems with reference solutions. You pick a problem, write a Python solution, and run it to see if it's correct.
 
-![Solving a problem in the light theme](docs/screenshot-light.png)
+![Light theme](docs/screenshot-light.png)
 
-## Quick start
+## Setup
 
-**Do the setup while you have internet.** After that, everything runs offline.
+Set it up while you still have internet. After that, it works offline.
 
 ### With Docker
 
 ```bash
 git clone https://github.com/travella08/offline-lc.git
 cd offline-lc
-docker compose up -d --build     # first build downloads the problems and checks the grader (~5 min)
+docker compose up -d --build
 ```
 
-Open http://localhost:8080. To be sure it works offline, turn off Wi-Fi and run one problem.
+The first build takes about 5 minutes. It downloads the problems and checks the grader on each one. When it's done, open http://localhost:8080.
 
-- Stop: `docker compose down`
-- Start again (works offline): `docker compose up -d`
+After the first build, you can start and stop it offline with `docker compose up -d` and `docker compose down`.
 
 ### Without Docker
 
-Needs Python 3.10 or newer. Nothing else is required; `pip install sortedcontainers` is optional, since a few solutions use it, as on LeetCode.
+You need Python 3.10 or newer.
 
 ```bash
 git clone https://github.com/travella08/offline-lc.git
 cd offline-lc
 git clone --depth 1 https://github.com/doocs/leetcode.git leetcode
-python3 server.py                # first run builds data/index.json (~3–5 min), then serves on :8080
+python3 server.py
 ```
 
-## Using it
+The first run also takes about 5 minutes to build the problem index. No packages are required. Installing `sortedcontainers` is optional, since a few solutions use it.
 
-1. **Pick a problem** from the list. Search by number, title or topic, filter by difficulty and status, or open a random unsolved one.
-2. **Write your solution** in the editor. Common imports (`collections`, `heapq`, `bisect`, `math`, `functools`, `itertools`) and `ListNode` / `TreeNode` are already available, as on LeetCode.
-3. **Run it** with <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd>. Each example shows your output next to the expected one. Anything you `print()` appears under "Printed".
-4. **Add your own tests** in the *Your tests* tab, in the same format as the examples (`nums = [5,5,1], target = 10`). The expected output comes from the reference solution, so these are real checks.
+Before you travel, turn off Wi-Fi and solve one problem to make sure everything works.
 
-| Key | Action |
+## Usage
+
+1. Pick a problem from the list. You can search, filter by difficulty, status, or topic, or open a random unsolved problem.
+2. Write your solution in the editor.
+3. Press Ctrl+Enter (Cmd+Enter on Mac) to run it. You'll see your output and the expected output for each example, along with anything you printed.
+
+You can add your own test cases in the **Your tests** tab, using the same format as the examples, such as `nums = [], target = 0`. The expected output comes from the reference solution, so your own tests are checked the same way as the examples.
+
+| Shortcut | Action |
 |---|---|
-| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Run |
-| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>S</kbd> | Save |
-| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>/</kbd> | Comment or uncomment lines |
-| <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Indent / dedent (works on selections) |
-| <kbd>/</kbd> | Jump to search |
+| Ctrl/Cmd + Enter | Run |
+| Ctrl/Cmd + S | Save |
+| Ctrl/Cmd + / | Comment or uncomment lines |
+| Tab / Shift + Tab | Indent or unindent |
+| / | Search |
 
-There's a light and a dark theme. The app follows your system setting, and the button at the top of the list switches it.
+There is also a dark theme.
 
-![The dark theme](docs/screenshot-dark.png)
+![Dark theme](docs/screenshot-dark.png)
 
 ## How grading works
 
-LeetCode's hidden test cases aren't public, so the grader does the next best thing:
+LeetCode's hidden test cases are not public. Instead, the grader runs your code and the reference solution on the same inputs and compares the results. This works for in-place problems like `merge` and design problems like `LRUCache`. Linked lists and trees are built from the usual array format, such as `[1,2,null,3]`.
 
-- **It runs your code on every example** from the problem statement.
-- **It runs the repo's reference `Solution.py` on the same inputs** and compares the two. That handles in-place problems (`merge`, `removeDuplicates` and its "first k elements" rule) and design problems (`LRUCache`, etc.).
-- **It converts linked lists and trees** from LeetCode's array notation (`[1,2,3]`, `[3,9,20,null,null,15,7]`), even if you don't write type hints.
-- **If only the order differs**, the result is *Accepted (order ignored)*. That's correct for problems that say "return in any order"; for any other problem, treat it as wrong.
-- **There's a 10-second limit per run**, so infinite loops show up as *Time Limit Exceeded*. Change the limit with `LC_TIMEOUT`.
+A few things to know:
 
-When the index is built, every problem is checked: the reference solution must pass its own examples, and blank starter code must fail. About 3,380 problems pass that check and can be graded. The rest are hidden by default but still readable: randomized problems, interactive APIs (`read4`, `isBadVersion`), and special node types (Clone Graph, random pointers). For those, compare your answer using **Show solution**.
+- If your answer is correct but in a different order, the result is "Accepted (order ignored)". This is correct only if the problem allows any order.
+- Each run has a 10-second time limit. You can change it with the `LC_TIMEOUT` environment variable.
+- Passing the examples does not mean your solution is fast enough. Add a large test case to check.
+- About 220 problems can't be graded, such as randomized problems, interactive problems like `isBadVersion`, and Clone Graph. They are hidden by default, but you can still read them and view the solution.
 
-Passing the examples doesn't prove your solution is fast enough. Add a large input under *Your tests* when it matters.
+## Your data
 
-## Where your data goes
+Your code is saved as `.py` files in `my-solutions/solutions/`, and your progress is saved in `my-solutions/progress.json`. Without Docker, these are in `user/` instead. Nothing leaves your computer, and nothing syncs to your LeetCode account. These folders are in `.gitignore`, so they won't be pushed by accident.
 
-Everything stays on your machine. The site only listens on `localhost`.
+## Project structure
 
-| What | Where |
+| File | Purpose |
 |---|---|
-| Your code, one `.py` file per problem | `my-solutions/solutions/` (Docker) or `user/solutions/` |
-| Solved / attempted status | `my-solutions/progress.json` (Docker) or `user/progress.json` |
-| Your tests and filter settings | Your browser's local storage |
+| `server.py` | Local web server (Python standard library only) |
+| `indexer.py` | Builds the problem index and checks the grader on each problem |
+| `lcparse.py` | Reads examples from problem statements and creates starter code |
+| `runner.py` | Runs your code and the reference solution and compares the results |
+| `static/index.html` | The frontend, in a single file |
 
-These folders are in `.gitignore`, so your solutions aren't pushed by accident. To publish them, remove `my-solutions/` from `.gitignore`.
-
-## Project layout
-
-```
-server.py        local web server (Python standard library only) and the HTTP API
-indexer.py       parses doocs/leetcode into data/index.json and checks the grader on each problem
-lcparse.py       reads examples from problem statements and makes starter code
-runner.py        runs your code and the reference solution in a subprocess and compares results
-static/          the whole frontend: one HTML file, no build step, no CDN
-Dockerfile       clones the problems, trims them to English statements + Python solutions, builds the index
-```
-
-### Changing the frontend
-
-Edit `static/index.html` and refresh the page. With Docker, `docker-compose.yml` loads `static/` from your disk, so no rebuild is needed. Colors are CSS variables at the top of the file. Keep it free of CDN links so it still works offline.
-
-### Settings
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `LC_PORT` | `8080` | Port |
-| `LC_TIMEOUT` | `10` | Seconds allowed per run |
-| `LC_REPO` | `./leetcode` | Path to the doocs/leetcode clone |
-| `LC_USER` | `./user` | Where your code and progress are saved |
+With Docker, `static/` is loaded from disk, so you can edit `index.html` and refresh the page to see your changes.
 
 ## Credits
 
-Problem statements and reference solutions come from [doocs/leetcode](https://github.com/doocs/leetcode) (CC BY-SA 4.0). They're downloaded when you build and aren't stored in this repository. Problems are © LeetCode. This project is meant for personal, offline practice and isn't affiliated with LeetCode.
+Problems and reference solutions are from [doocs/leetcode](https://github.com/doocs/leetcode) (CC BY-SA 4.0). They are downloaded during setup and are not included in this repository. Problems are © LeetCode. This project is not affiliated with LeetCode and is meant for personal practice.
